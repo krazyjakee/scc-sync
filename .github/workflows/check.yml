@@ -1,0 +1,40 @@
+name: Verify Sync
+on:
+  push:
+    branches: [verify/wine-settings]
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: sccmods/modmanager
+          ref: 4c30ad14bcfcb61f01e6c5b23779b7ac286f2974
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: mods/Sync
+          persist-credentials: false
+      - shell: cmd
+        run: build.bat Sync
+      - uses: actions/upload-artifact@v6
+        with:
+          name: test-build
+          path: out/scripts/Conviction.Sync.asi
+          if-no-files-found: error
+          retention-days: 1
+      - shell: pwsh
+        run: |
+          foreach ($entry in (Get-Content common/coop-mods.inc)) {
+            if ($entry -match 'SCC_COOP_MOD\("([\w.]+)", true\)') {
+              $stem = $Matches[1]
+              Invoke-WebRequest -Uri "https://github.com/sccmods/modmanager/releases/download/mods-2026.12.10.4/$stem.zip" -OutFile fixture.zip
+              Expand-Archive fixture.zip -DestinationPath "mods/$stem"
+              Copy-Item "mods/$stem/$stem.asi" out/scripts/
+            }
+          }
+      - shell: cmd
+        run: mods\Sync\test\run.bat
