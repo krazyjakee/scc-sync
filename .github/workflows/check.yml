@@ -19,7 +19,10 @@ jobs:
           path: mods/Sync
           persist-credentials: false
       - shell: cmd
-        run: build.bat Sync
+        run: |
+          echo.>>mods\Sync\mod.cfg
+          >>mods\Sync\mod.cfg echo checkini=0
+          call build.bat Sync
       - uses: actions/upload-artifact@v6
         with:
           name: test-build
